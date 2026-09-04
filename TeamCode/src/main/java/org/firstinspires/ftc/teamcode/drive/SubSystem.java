@@ -24,7 +24,6 @@ public class SubSystem extends SampleMecanumDrive {
     // HuskyLens / AprilTag following tuning (shows up in FTC Dashboard
     // since this class is @Config).
     // ---------------------------------------------------------------
-    public static String HUSKYLENS_NAME = "huskylens";
 
     // HuskyLens reports block centers in a 320x240 image.
     public static int HUSKYLENS_FRAME_WIDTH = 320;
@@ -78,7 +77,7 @@ public class SubSystem extends SampleMecanumDrive {
         servo2 = hardwareMap.get(CRServo.class, "servo2");
 
         // Camera Setup (HuskyLens over I2C, configured with the name "huskylens")
-        huskyLens = hardwareMap.get(HuskyLens.class, HUSKYLENS_NAME);
+        huskyLens = hardwareMap.get(HuskyLens.class, "huskylens");
         huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION);
     }
 
@@ -152,8 +151,6 @@ public class SubSystem extends SampleMecanumDrive {
         motor1.setPower(0.01);
     }
 
-
-
     // Launcher
 
     public void startLauncher() {
@@ -181,5 +178,23 @@ public class SubSystem extends SampleMecanumDrive {
         motor4.setTargetPosition(1000);
         motor4.setPower(1.0);
         motor4.runToPosition();
+    }
+
+    // ---------------------------------------------------------------
+    // Servo Systems
+
+    // Servo1
+    public void setServo1Position(double position) {
+        servo1.setPosition(position);
+    }
+
+    // Servo2
+    public void startServo2(boolean direction) {
+        servo2.setDirection(direction ? CRServo.Direction.FORWARD : CRServo.Direction.REVERSE);
+        servo2.setPower(1);
+    }
+
+    public void stopServo2() {
+        servo2.setPower(0);
     }
 }
