@@ -1,9 +1,10 @@
 package org.firstinspires.ftc.teamcode.drive.opmode.teleop;
 
-// Roadrunner Libraries
+// Imported Libraries
 import org.firstinspires.ftc.teamcode.drive.SampleMecanumDrive;
 import org.firstinspires.ftc.teamcode.drive.StandardTrackingWheelLocalizer;
 import org.firstinspires.ftc.teamcode.drive.DriveConstants;
+import org.firstinspires.ftc.teamcode.drive.SubSystem;
 
 // Other Libraries
 import com.acmerobotics.dashboard.FtcDashboard;
@@ -24,7 +25,7 @@ import com.qualcomm.robotcore.hardware.gamepad.Gamepad;
 
 // Devices
 
-private DcMotor motor1;
+
 
 
 
@@ -32,8 +33,6 @@ private DcMotor motor1;
 public class SampleTeleop extends OpMode {
 
 
-    // Device Mapping
-    motor1 = hardwareMap.get(DcMotor.class, "motor");
 
 
 
@@ -55,14 +54,6 @@ public class SampleTeleop extends OpMode {
             );
 
             drive.update();
-
-            if (gamepad2.left_trigger > 0.5) {
-                motor1.setPower(gamepad1.left_trigger);
-            } else {
-                motor1.setPower(0.01);
-            }
-
-
 
 
         }
