@@ -50,7 +50,7 @@ public class SubSystem extends SampleMecanumDrive {
     private Servo servo1;
     private CRServo servo2;
 
-    public SubSystem(HardwareMap hardwareMap) {
+    public void init(HardwareMap hardwareMap) {
         super(hardwareMap);
 
         motor1 = hardwareMap.get(DcMotorEx.class, "motor1");
