@@ -22,10 +22,13 @@ public class SampleAuto extends OpMode {
 
 
 
+
     @Override
     public void runOpMode() throws InterruptedException {
         SampleMecanumDrive drive = new SampleMecanumDrive(hardwareMap);         // Change to SampleTankDrive if using tank drive
         drive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+        SubSystem subSystem = new SubSystem();
 
 
         if (isStopRequested()) return;
