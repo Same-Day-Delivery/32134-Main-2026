@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.drive.opmode.teleop;
+package org.firstinspires.ftc.teamcode.drive.opmode.autonomous;
 
 // Imported Libraries
 import org.firstinspires.ftc.teamcode.drive.SampleMecanumDrive;
@@ -11,14 +11,15 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.acmerobotics.roadrunner.geometry.Pose2d;
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.acmerobotics.roadrunner.trajectory.Trajectory;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
 
 
 @Autonomous(group = "drive")
-public class SampleAuto extends OpMode {
+public class SampleAuto extends LinearOpMode {
 
 
 
@@ -29,7 +30,10 @@ public class SampleAuto extends OpMode {
         drive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         SubSystem subSystem = new SubSystem();
+        subSystem.init(hardwareMap, drive);
 
+
+        waitForStart();
 
         if (isStopRequested()) return;
         Trajectory trajectory = drive.trajectoryBuilder(new Pose2d())

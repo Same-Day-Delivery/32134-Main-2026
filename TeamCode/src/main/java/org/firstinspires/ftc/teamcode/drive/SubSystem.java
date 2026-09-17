@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.drive;
 
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.roadrunner.drive.Drive;
 import com.acmerobotics.roadrunner.geometry.Pose2d;
 import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
@@ -18,7 +19,7 @@ import com.qualcomm.robotcore.util.Range;
 
 
 @Config
-public class SubSystem extends SampleMecanumDrive {
+public class SubSystem {
 
     // ---------------------------------------------------------------
     // HuskyLens / AprilTag following tuning (shows up in FTC Dashboard
@@ -38,6 +39,9 @@ public class SubSystem extends SampleMecanumDrive {
     // Pixel error smaller than this is treated as "centered" (prevents jitter).
     public static int APRILTAG_TURN_DEADBAND = 4;
 
+    // Works with any Road Runner drive (SampleMecanumDrive, SampleTankDrive, ...).
+    private Drive drive;
+
     private HuskyLens huskyLens;
 
     // Motors Setup
@@ -50,8 +54,8 @@ public class SubSystem extends SampleMecanumDrive {
     private Servo servo1;
     private CRServo servo2;
 
-    public void init(HardwareMap hardwareMap) {
-        super(hardwareMap);
+    public void init(HardwareMap hardwareMap, Drive drive) {
+        this.drive = drive;
 
         motor1 = hardwareMap.get(DcMotorEx.class, "motor1");
         motor2 = hardwareMap.get(DcMotorEx.class, "motor2");
@@ -123,12 +127,12 @@ public class SubSystem extends SampleMecanumDrive {
             turnPower = Range.clip(-error * APRILTAG_TURN_GAIN, -APRILTAG_MAX_TURN_POWER, APRILTAG_MAX_TURN_POWER);
         }
 
-        setWeightedDrivePower(new Pose2d(0, 0, turnPower));
+        drive.setDrivePower(new Pose2d(0, 0, turnPower));
     }
 
     /** Stops any rotation started by followAprilTag(). */
     public void stopAprilTagFollowing() {
-        setWeightedDrivePower(new Pose2d(0, 0, 0));
+        drive.setDrivePower(new Pose2d(0, 0, 0));
     }
 
     /** Returns every AprilTag currently visible to the HuskyLens. */
@@ -174,10 +178,9 @@ public class SubSystem extends SampleMecanumDrive {
     // Climb
 
     public void climb() {
-        motor4.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         motor4.setTargetPosition(1000);
+        motor4.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         motor4.setPower(1.0);
-        motor4.runToPosition();
     }
 
     // ---------------------------------------------------------------
