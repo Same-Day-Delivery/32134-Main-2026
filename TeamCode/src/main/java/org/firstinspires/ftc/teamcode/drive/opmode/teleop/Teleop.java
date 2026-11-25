@@ -1,21 +1,16 @@
 package org.firstinspires.ftc.teamcode.drive.opmode.teleop;
 
 // Imported Libraries
-import org.firstinspires.ftc.teamcode.drive.SampleMecanumDrive;
-import org.firstinspires.ftc.teamcode.drive.StandardTrackingWheelLocalizer;
-import org.firstinspires.ftc.teamcode.drive.DriveConstants;
-import org.firstinspires.ftc.teamcode.drive.SubSystem;
 
-// Other Libraries
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.config.Config;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.acmerobotics.roadrunner.geometry.Pose2d;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.teamcode.drive.SampleMecanumDrive;
+import org.firstinspires.ftc.teamcode.drive.SubSystem;
 
+// Other Libraries
 
 
 // Global Variables
@@ -25,18 +20,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 // Devices
 
 
-
-
-
 @TeleOp(group = "drive")
-public class SampleTeleop extends LinearOpMode {
-
-
-
-
-
-
-
+public class Teleop extends LinearOpMode {
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -46,9 +31,12 @@ public class SampleTeleop extends LinearOpMode {
         SubSystem subSystem = new SubSystem();
         subSystem.init(hardwareMap, drive);
 
+        subSystem.storeDepolinator();
+
         waitForStart();
 
         while (!isStopRequested()) {
+            // drive
             drive.setWeightedDrivePower(
                     new Pose2d(
                             -gamepad1.left_stick_y,
@@ -59,8 +47,16 @@ public class SampleTeleop extends LinearOpMode {
 
             drive.update();
 
+            // bind handlers
+
+            subSystem.handleIntake(gamepad1.right_bumper, gamepad1.left_bumper);
+            subSystem.handleLauncher(gamepad1.a);
+            subSystem.handlePass(gamepad1.x);
+            subSystem.handleDepolinator(gamepad1.b);
 
         }
+
+
     }
 }
 

@@ -16,6 +16,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import java.util.HashMap;
+import java.util.Map;
 
 
 @Config
@@ -46,39 +48,50 @@ public class SubSystem {
 
     // Motors Setup
 
-    private DcMotorEx motor1, motor2, motor3, motor4;
-    private double motor1_RPM, motor2_RPM, motor3_RPM, motor4_RPM;
+    private DcMotorEx intakeMotor, passthruMotor, flywheelMotor, motor4;
+    private double intakeMotor_RPM, passthruMotor_RPM, flywheelMotor_RPM, motor4_RPM;
 
     // Servos Setup
 
-    private Servo servo1;
+    private Servo depolinatorServo;
     private CRServo servo2;
+
+    // States
+
+    Map<String, Boolean> states = new HashMap<>(Map.of(
+            "intakeOn", false,
+            "intakeReverse", false,
+            "launcherOn", false,
+            "passOn", false,
+            "depolinatorOnStorage", false,
+            "depolinatorDown", false
+    ));
 
     public void init(HardwareMap hardwareMap, Drive drive) {
         this.drive = drive;
 
-        motor1 = hardwareMap.get(DcMotorEx.class, "motor1");
-        motor2 = hardwareMap.get(DcMotorEx.class, "motor2");
-        motor3 = hardwareMap.get(DcMotorEx.class, "motor3");
-        motor4 = hardwareMap.get(DcMotorEx.class, "motor4");
+        intakeMotor = hardwareMap.get(DcMotorEx.class, "intakeMotor");
+        passthruMotor = hardwareMap.get(DcMotorEx.class, "passthruMotor");
+        flywheelMotor = hardwareMap.get(DcMotorEx.class, "flywheelMotor");
+        //motor4 = hardwareMap.get(DcMotorEx.class, "motor4");
 
-        motor1.setDirection(DcMotorEx.Direction.FORWARD);
-        motor2.setDirection(DcMotorEx.Direction.FORWARD);
-        motor3.setDirection(DcMotorEx.Direction.REVERSE);
-        motor4.setDirection(DcMotorEx.Direction.REVERSE);
+        intakeMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        passthruMotor.setDirection(DcMotorEx.Direction.FORWARD);
+        flywheelMotor.setDirection(DcMotorEx.Direction.REVERSE);
+        //motor4.setDirection(DcMotorEx.Direction.REVERSE);
 
-        motor1_RPM = 0;
-        motor2_RPM = 0;
-        motor3_RPM = 0;
+        intakeMotor_RPM = 0;
+        passthruMotor_RPM = 0;
+        flywheelMotor_RPM = 0;
         motor4_RPM = 0;
 
-        motor1.setPower(0.01);
-        motor2.setPower(0.01);
-        motor3.setPower(0.01); 
-        motor4.setPower(0.01);
+        intakeMotor.setPower(0.01);
+        passthruMotor.setPower(0.01);
+        flywheelMotor.setPower(0.01); 
+        //motor4.setPower(0.01);
 
-        servo1 = hardwareMap.get(Servo.class, "servo1");
-        servo2 = hardwareMap.get(CRServo.class, "servo2");
+        depolinatorServo = hardwareMap.get(Servo.class, "depolinatorServo");
+        //servo2 = hardwareMap.get(CRServo.class, "servo2");
 
         // Camera Setup (HuskyLens over I2C, configured with the name "huskylens")
         huskyLens = hardwareMap.get(HuskyLens.class, "huskylens");
@@ -148,50 +161,120 @@ public class SubSystem {
     // Intake
 
     public void startIntake() {
-        motor1.setPower(1.0);
+        intakeMotor.setPower(1.0);
+        states.put("intakeOn", true);
     }
 
     public void stopIntake() {
-        motor1.setPower(0.01);
+        intakeMotor.setPower(0.01);
+        states.put("intakeOn", false);
+        states.put("intakeReverse", false);
+    }
+
+    public void reverseIntake() {
+        intakeMotor.setPower(-1.0);
+        states.put("intakeReverse", true);
+    }
+
+    public void handleIntake(boolean intake, boolean reverse) {
+        if (intake) {
+            startIntake();
+        } else if (reverse) {
+            reverseIntake();
+        } else {
+            stopIntake();
+        }
     }
 
     // Launcher
 
     public void startLauncher() {
-        motor2.setPower(1.0);
+        flywheelMotor.setPower(0.6);
+        states.put("launcherOn", true);
     }
 
     public void stopLauncher() {
-        motor2.setPower(0.01);
+        flywheelMotor.setPower(0.3);
+        states.put("launcherOn", false);
+    }
+
+    public void handleLauncher(boolean launcher) {
+        if (launcher) {
+            startLauncher();
+        } else {
+            stopLauncher();
+        }
     }
 
     // Passthrough
 
     public void startPass() {
-        motor3.setPower(1.0);
+        passthruMotor.setPower(1.0);
+        states.put("passOn", true);
     }
 
     public void stopPass() {
-        motor3.setPower(0.01);
+        passthruMotor.setPower(0.01);
+        states.put("passOn", false);
+    }
+
+    public void handlePass(boolean pass) {
+        if (pass) {
+            startPass();
+        } else {
+            stopPass();
+        }
     }
 
     // Climb
 
+    /*
     public void climb() {
         motor4.setTargetPosition(1000);
         motor4.setMode(DcMotor.RunMode.RUN_TO_POSITION);
         motor4.setPower(1.0);
     }
 
+     */
+
     // ---------------------------------------------------------------
     // Servo Systems
 
-    // Servo1
-    public void setServo1Position(double position) {
-        servo1.setPosition(position);
+    // depolinatorServo
+    public void storeDepolinator() {
+        depolinatorServo.setPosition(1.0);
+        states.put("depolinatorOnStorage", true);
+    }
+
+    public void setDepolinatorDown() {
+        depolinatorServo.setPosition(0.0);
+        states.put("depolinatorOnStorage", false);
+        states.put("depolinatorDown", true);
+    }
+
+    public void setDepolinatorUp() {
+        depolinatorServo.setPosition(0.0);
+        states.put("depolinatorOnStorage", false);
+        states.put("depolinatorDown", false);
+    }
+
+    private boolean lastDepolinatorButton = false;
+
+    public void handleDepolinator(boolean buttonPressed) {
+        if (buttonPressed && !lastDepolinatorButton) {
+            boolean currentlyDown = Boolean.TRUE.equals(states.get("depolinatorDown"));
+            if (currentlyDown) {
+                setDepolinatorUp();
+            } else {
+                setDepolinatorDown();
+            }
+        }
+
+        lastDepolinatorButton = buttonPressed;
     }
 
     // Servo2
+    /*
     public void startServo2(boolean direction) {
         servo2.setDirection(direction ? CRServo.Direction.FORWARD : CRServo.Direction.REVERSE);
         servo2.setPower(1);
@@ -200,4 +283,5 @@ public class SubSystem {
     public void stopServo2() {
         servo2.setPower(0);
     }
+    */
 }
