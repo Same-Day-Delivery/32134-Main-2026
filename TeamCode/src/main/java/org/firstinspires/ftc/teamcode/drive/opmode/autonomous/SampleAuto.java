@@ -45,7 +45,6 @@ public class SampleAuto extends LinearOpMode {
 
 
         Trajectory trajectory2 = drive.trajectoryBuilder(new Pose2d())
-                .turn(Math.toRadians(90))
                 .build();
 
         drive.followTrajectory(trajectory2);

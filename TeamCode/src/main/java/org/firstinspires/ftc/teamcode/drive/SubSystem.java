@@ -17,7 +17,9 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 
 @Config
@@ -55,6 +57,7 @@ public class SubSystem {
 
     private Servo depolinatorServo;
     private CRServo servo2;
+    private Servo flood;
 
     // States
 
@@ -92,6 +95,8 @@ public class SubSystem {
 
         depolinatorServo = hardwareMap.get(Servo.class, "depolinatorServo");
         //servo2 = hardwareMap.get(CRServo.class, "servo2");
+        flood = hardwareMap.get(Servo.class, "flood");
+        flood.setPosition(0);
 
         // Camera Setup (HuskyLens over I2C, configured with the name "huskylens")
         huskyLens = hardwareMap.get(HuskyLens.class, "huskylens");
@@ -153,6 +158,40 @@ public class SubSystem {
         return huskyLens.blocks();
     }
 
+    // ---------------------------------------------------------------
+    // Floodlight
+
+    Map<String, Double> lightColours = new LinkedHashMap<>();
+    {
+        lightColours.put("intakeReverse", 0.3);         // Yellow
+        lightColours.put("launcherOn", 0.61);             // Red / Azure
+        lightColours.put("passOn", 0.38);                 // Sage / Green
+        lightColours.put("intakeOn", 0.50);               // Green
+        lightColours.put("depolinatorDown", 0.555);       // Cyan
+        lightColours.put("depolinatorOnStorage", 0.722);  // Violet
+    }
+    public void setState(String stateName, boolean isActive) {
+        if (states.containsKey(stateName)) {
+            states.put(stateName, isActive);
+            Floodlight();
+        }
+    }
+
+    public void Floodlight() {
+        // initial position
+        double position = 1.0;
+
+        for (Map.Entry<String, Double> entry : lightColours.entrySet()) {
+            if (Boolean.TRUE.equals(states.getOrDefault(entry.getKey(), false))) {
+                position = entry.getValue();
+                // stop at the highest possible state (so we hopefully get the best fit state)
+                break;
+            }
+        }
+
+        flood.setPosition(position);
+    }
+
 
     // ---------------------------------------------------------------
     // Motor Systems
@@ -162,18 +201,18 @@ public class SubSystem {
 
     public void startIntake() {
         intakeMotor.setPower(1.0);
-        states.put("intakeOn", true);
+        setState("intakeOn", true);
     }
 
     public void stopIntake() {
         intakeMotor.setPower(0.01);
-        states.put("intakeOn", false);
-        states.put("intakeReverse", false);
+        setState("intakeOn", false);
+        setState("intakeReverse", false);
     }
 
     public void reverseIntake() {
         intakeMotor.setPower(-1.0);
-        states.put("intakeReverse", true);
+        setState("intakeReverse", true);
     }
 
     public void handleIntake(boolean intake, boolean reverse) {
@@ -190,12 +229,12 @@ public class SubSystem {
 
     public void startLauncher() {
         flywheelMotor.setPower(0.6);
-        states.put("launcherOn", true);
+        setState("launcherOn", true);
     }
 
     public void stopLauncher() {
         flywheelMotor.setPower(0.3);
-        states.put("launcherOn", false);
+        setState("launcherOn", false);
     }
 
     public void handleLauncher(boolean launcher) {
@@ -210,12 +249,12 @@ public class SubSystem {
 
     public void startPass() {
         passthruMotor.setPower(1.0);
-        states.put("passOn", true);
+        setState("passOn", true);
     }
 
     public void stopPass() {
         passthruMotor.setPower(0.01);
-        states.put("passOn", false);
+        setState("passOn", false);
     }
 
     public void handlePass(boolean pass) {
@@ -243,19 +282,19 @@ public class SubSystem {
     // depolinatorServo
     public void storeDepolinator() {
         depolinatorServo.setPosition(1.0);
-        states.put("depolinatorOnStorage", true);
+        setState("depolinatorOnStorage", true);
     }
 
     public void setDepolinatorDown() {
         depolinatorServo.setPosition(0.0);
-        states.put("depolinatorOnStorage", false);
-        states.put("depolinatorDown", true);
+        setState("depolinatorOnStorage", false);
+        setState("depolinatorDown", true);
     }
 
     public void setDepolinatorUp() {
         depolinatorServo.setPosition(0.0);
-        states.put("depolinatorOnStorage", false);
-        states.put("depolinatorDown", false);
+        setState("depolinatorOnStorage", false);
+        setState("depolinatorDown", false);
     }
 
     private boolean lastDepolinatorButton = false;
