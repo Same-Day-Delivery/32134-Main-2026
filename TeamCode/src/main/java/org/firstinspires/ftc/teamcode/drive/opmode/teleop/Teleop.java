@@ -22,7 +22,8 @@ import org.firstinspires.ftc.teamcode.drive.SubSystem;
 @TeleOp(group = "drive")
 public class Teleop extends LinearOpMode {
 
-    double blockerPosition = 0;
+    double blockerPosition = 0.5;
+    double DepblockerPosition = 0.5;
     double blockSpeed = 0.1;
 
     @Override
@@ -33,7 +34,6 @@ public class Teleop extends LinearOpMode {
         SubSystem subSystem = new SubSystem();
         subSystem.init(hardwareMap, drive);
 
-        subSystem.storeDepolinator();
 
         waitForStart();
 
@@ -47,8 +47,6 @@ public class Teleop extends LinearOpMode {
                     -gamepad1.right_stick_x   // manual turn (CCW is +)
             );
 
-            drive.update();
-
             // bind handlers
 
             subSystem.handleIntake(gamepad1.b, gamepad1.y);
@@ -57,18 +55,34 @@ public class Teleop extends LinearOpMode {
             subSystem.handleDepolinator(gamepad1.start);
 
             if (gamepad2.right_trigger<1) {
-                if(blockerPosition>0.4) {
-                    blockerPosition = blockerPosition - (gamepad2.right_trigger * blockSpeed);
+                if(DepblockerPosition>0) {
+                    DepblockerPosition = DepblockerPosition - (gamepad2.right_trigger * blockSpeed);
                 }
             }
             if (gamepad2.left_trigger<1) {
-                if(blockerPosition<1) {
-                    blockerPosition = blockerPosition + (gamepad2.left_trigger * blockSpeed);
+                if(DepblockerPosition<1) {
+                    DepblockerPosition = blockerPosition + (gamepad2.left_trigger * blockSpeed);
                 }
             }
 
+            if (gamepad1.right_trigger<1) {
+                if(blockerPosition>0) {
+                    blockerPosition = blockerPosition - (gamepad1.right_trigger * blockSpeed);
+                }
+            }
+            if (gamepad1.left_trigger<1) {
+                if(blockerPosition<1) {
+                    blockerPosition = blockerPosition + (gamepad1.left_trigger * blockSpeed);
+                }
+            }
+            subSystem.blocker(blockerPosition);
+            subSystem.Depblocker(DepblockerPosition);
+
             telemetry.addData("flywheel velocity", subSystem.getLauncherVelocity());
+            telemetry.addData("Dep", DepblockerPosition);
+            telemetry.addData("blocker", blockerPosition);
             telemetry.update();
+            drive.update();
 
         }
 

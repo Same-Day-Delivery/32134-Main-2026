@@ -189,7 +189,7 @@ public class SubSystem {
                 if (Math.abs(error) <= APRILTAG_TURN_DEADBAND) {
                     lastTurnPower = 0;
                 } else {
-                    // Tag right of center -> negative (clockwise) turn
+                    // Tag right of center -> negative (cfwise) turn
                     lastTurnPower = Range.clip(-error * APRILTAG_TURN_GAIN,
                             -APRILTAG_MAX_TURN_POWER, APRILTAG_MAX_TURN_POWER);
                 }
@@ -382,6 +382,9 @@ public class SubSystem {
 
     public void blocker(double Position) {
         Blocker.setPosition(Position);
+    }
+    public void Depblocker(double Position) {
+        depolinatorServo.setPosition(Position);
     }
 
 }
