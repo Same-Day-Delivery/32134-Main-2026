@@ -69,7 +69,7 @@ public class SubSystem {
     // Servos Setup
 
     private Servo depolinatorServo;
-    private CRServo servo2;
+    private Servo Blocker;
     private Servo flood;
 
     // States
@@ -108,7 +108,7 @@ public class SubSystem {
         //motor4.setPower(0.01);
 
         depolinatorServo = hardwareMap.get(Servo.class, "depolinatorServo");
-        //servo2 = hardwareMap.get(CRServo.class, "servo2");
+        Blocker = hardwareMap.get(Servo.class, "blocker");
         flood = hardwareMap.get(Servo.class, "flood");
         flood.setPosition(0);
 
@@ -375,15 +375,13 @@ public class SubSystem {
         lastDepolinatorButton = buttonPressed;
     }
 
-    // Servo2
-    /*
-    public void startServo2(boolean direction) {
-        servo2.setDirection(direction ? CRServo.Direction.FORWARD : CRServo.Direction.REVERSE);
-        servo2.setPower(1);
+    // Blocker
+    public void startBlocker() {
+        Blocker.setPosition(0.5);
     }
 
-    public void stopServo2() {
-        servo2.setPower(0);
+    public void blocker(double Position) {
+        Blocker.setPosition(Position);
     }
-    */
+
 }
