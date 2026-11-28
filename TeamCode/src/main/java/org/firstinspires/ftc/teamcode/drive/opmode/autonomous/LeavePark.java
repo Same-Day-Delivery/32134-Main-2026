@@ -30,7 +30,7 @@ public class LeavePark extends LinearOpMode {
                 .addTemporalMarker(0.0, subSystem::startLauncher)
 
                 .lineTo(new Vector2d(-50, 55))
-                .turn(Math.toRadians(90))
+                .turn(Math.toRadians(270))
                 .lineTo(new Vector2d(28, 69))
 
                 // park

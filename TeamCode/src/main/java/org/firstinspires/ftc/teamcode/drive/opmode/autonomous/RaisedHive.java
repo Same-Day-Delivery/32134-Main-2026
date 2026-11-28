@@ -40,11 +40,9 @@ public class RaisedHive extends LinearOpMode {
                 .addTemporalMarker(subSystem::stopPass)
 
                 .lineTo(new Vector2d(-50, 55))
-                .turn(Math.toRadians(90))
+                .turn(Math.toRadians(270))
                 .lineTo(new Vector2d(28, 69))
 
-                // park
-                //.lineToLinearHeading(PARK_POSE)
                 .build();
 
         telemetry.addLine("ready");

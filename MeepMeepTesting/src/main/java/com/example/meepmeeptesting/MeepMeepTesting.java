@@ -1,6 +1,7 @@
 package com.example.meepmeeptesting;
 
 import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.Vector2d;
 import com.noahbres.meepmeep.MeepMeep;
 import com.noahbres.meepmeep.roadrunner.DefaultBotBuilder;
 import com.noahbres.meepmeep.roadrunner.entity.RoadRunnerBotEntity;
@@ -25,7 +26,7 @@ public class MeepMeepTesting {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            g.drawImage(raw, 0, 0, size, size, null);   // blocks until fully drawn
+            g.drawImage(raw, 0, 0, size, size, null);
             g.dispose();
             return scaled;
         }
@@ -40,8 +41,20 @@ public class MeepMeepTesting {
                 .setConstraints(60, 60, Math.toRadians(180), Math.toRadians(180), 15)
                 .build();
 
-        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(70.5, 0, 0))
-                // ... your path ...
+        // Same start pose as the real trajectorySequenceBuilder
+        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(-70, 15, Math.toRadians(0)))
+                // Markers (launcher / intake / pass) have no visual effect in MeepMeep,
+                // so only the timing they sit between is kept:
+
+                // shoot + intake spin-up
+                .waitSeconds(3)
+                // startPass
+                .waitSeconds(5)
+                // stopPass
+
+                .strafeTo(new Vector2d(-50, 55))
+                .turn(Math.toRadians(90))
+                .strafeTo(new Vector2d(28, 69))
                 .build());
 
         meepMeep.setBackground(img)
