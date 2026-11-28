@@ -69,7 +69,7 @@ public class SubSystem {
     // Servos Setup
 
     private Servo depolinatorServo;
-    private CRServo servo2;
+    private Servo Blocker;
     private Servo flood;
 
     // States
@@ -102,13 +102,13 @@ public class SubSystem {
         flywheelMotor_RPM = 0;
         motor4_RPM = 0;
 
-        intakeMotor.setPower(0.01);
-        passthruMotor.setPower(0.01);
-        flywheelMotor.setPower(0.01); 
+        intakeMotor.setPower(0);
+        passthruMotor.setPower(0);
+        flywheelMotor.setPower(0);
         //motor4.setPower(0.01);
 
         depolinatorServo = hardwareMap.get(Servo.class, "depolinatorServo");
-        //servo2 = hardwareMap.get(CRServo.class, "servo2");
+        Blocker = hardwareMap.get(Servo.class, "blocker");
         flood = hardwareMap.get(Servo.class, "flood");
         flood.setPosition(0);
 
@@ -189,7 +189,7 @@ public class SubSystem {
                 if (Math.abs(error) <= APRILTAG_TURN_DEADBAND) {
                     lastTurnPower = 0;
                 } else {
-                    // Tag right of center -> negative (clockwise) turn
+                    // Tag right of center -> negative (cfwise) turn
                     lastTurnPower = Range.clip(-error * APRILTAG_TURN_GAIN,
                             -APRILTAG_MAX_TURN_POWER, APRILTAG_MAX_TURN_POWER);
                 }
@@ -375,15 +375,16 @@ public class SubSystem {
         lastDepolinatorButton = buttonPressed;
     }
 
-    // Servo2
-    /*
-    public void startServo2(boolean direction) {
-        servo2.setDirection(direction ? CRServo.Direction.FORWARD : CRServo.Direction.REVERSE);
-        servo2.setPower(1);
+    // Blocker
+    public void startBlocker() {
+        Blocker.setPosition(0.5);
     }
 
-    public void stopServo2() {
-        servo2.setPower(0);
+    public void blocker(double Position) {
+        Blocker.setPosition(Position);
     }
-    */
+    public void Depblocker(double blehPosition) {
+        depolinatorServo.setPosition(blehPosition);
+    }
+
 }
