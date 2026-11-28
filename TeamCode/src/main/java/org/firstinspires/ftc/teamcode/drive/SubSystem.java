@@ -233,7 +233,7 @@ public class SubSystem {
     }
 
     public void stopLauncher() {
-        flywheelMotor.setPower(0.3);
+        flywheelMotor.setPower(0.1);
         setState("launcherOn", false);
     }
 
