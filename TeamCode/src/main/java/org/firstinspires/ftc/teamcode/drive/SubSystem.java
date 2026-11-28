@@ -102,9 +102,9 @@ public class SubSystem {
         flywheelMotor_RPM = 0;
         motor4_RPM = 0;
 
-        intakeMotor.setPower(0.01);
-        passthruMotor.setPower(0.01);
-        flywheelMotor.setPower(0.01); 
+        intakeMotor.setPower(0);
+        passthruMotor.setPower(0);
+        flywheelMotor.setPower(0);
         //motor4.setPower(0.01);
 
         depolinatorServo = hardwareMap.get(Servo.class, "depolinatorServo");
@@ -383,8 +383,8 @@ public class SubSystem {
     public void blocker(double Position) {
         Blocker.setPosition(Position);
     }
-    public void Depblocker(double Position) {
-        depolinatorServo.setPosition(Position);
+    public void Depblocker(double blehPosition) {
+        depolinatorServo.setPosition(blehPosition);
     }
 
 }

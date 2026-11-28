@@ -54,33 +54,34 @@ public class Teleop extends LinearOpMode {
             subSystem.handlePass(gamepad1.a);
             subSystem.handleDepolinator(gamepad1.start);
 
-            if (gamepad2.right_trigger<1) {
-                if(DepblockerPosition>0) {
-                    DepblockerPosition = DepblockerPosition - (gamepad2.right_trigger * blockSpeed);
-                }
+            if (gamepad1.dpadDownWasPressed()){
+                subSystem.blocker(0.0);
             }
-            if (gamepad2.left_trigger<1) {
-                if(DepblockerPosition<1) {
-                    DepblockerPosition = blockerPosition + (gamepad2.left_trigger * blockSpeed);
-                }
+            if (gamepad1.dpadUpWasPressed()){
+                subSystem.blocker(0.25);
             }
-
-            if (gamepad1.right_trigger<1) {
-                if(blockerPosition>0) {
-                    blockerPosition = blockerPosition - (gamepad1.right_trigger * blockSpeed);
-                }
+            if (gamepad1.dpadRightWasPressed()){
+                subSystem.blocker(0.5);
             }
-            if (gamepad1.left_trigger<1) {
-                if(blockerPosition<1) {
-                    blockerPosition = blockerPosition + (gamepad1.left_trigger * blockSpeed);
-                }
+            if (gamepad1.dpadLeftWasPressed()){
+                subSystem.blocker(0.75);
             }
-            subSystem.blocker(blockerPosition);
-            subSystem.Depblocker(DepblockerPosition);
+            if (gamepad2.dpadDownWasPressed()){
+                subSystem.Depblocker(0.0);
+            }
+            if (gamepad2.dpadUpWasPressed()){
+                subSystem.Depblocker(0.25);
+            }
+            if (gamepad2.dpadRightWasPressed()){
+                subSystem.Depblocker(0.5);
+            }
+            if (gamepad2.dpadLeftWasPressed()){
+                subSystem.Depblocker(0.75);
+            }
 
             telemetry.addData("flywheel velocity", subSystem.getLauncherVelocity());
-            telemetry.addData("Dep", DepblockerPosition);
-            telemetry.addData("blocker", blockerPosition);
+            telemetry.addData("inputs", gamepad1.toString());
+            telemetry.addData("inputs", gamepad2.toString());
             telemetry.update();
             drive.update();
 
