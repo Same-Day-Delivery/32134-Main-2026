@@ -37,25 +37,27 @@ public class Teleop extends LinearOpMode {
 
         while (!isStopRequested()) {
             // drive
-            drive.setWeightedDrivePower(
-                    new Pose2d(
-                            -gamepad1.left_stick_y,
-                            -gamepad1.left_stick_x,
-                            -gamepad1.right_stick_x
-                    )
+            subSystem.handleLockOn(gamepad1.right_bumper);
+
+            subSystem.driveWithLockOn(
+                    -gamepad1.left_stick_y,   // forward
+                    -gamepad1.left_stick_x,   // strafe (left is +)
+                    -gamepad1.right_stick_x   // manual turn (CCW is +)
             );
 
             drive.update();
 
             // bind handlers
 
-            subSystem.handleIntake(gamepad1.right_bumper, gamepad1.left_bumper);
-            subSystem.handleLauncher(gamepad1.a);
-            subSystem.handlePass(gamepad1.x);
-            subSystem.handleDepolinator(gamepad1.b);
+            subSystem.handleIntake(gamepad1.b, gamepad1.y);
+            subSystem.handleLauncher(gamepad1.x);
+            subSystem.handlePass(gamepad1.a);
+            subSystem.handleDepolinator(gamepad1.start);
+
+            telemetry.addData("flywheel velocity", subSystem.getLauncherVelocity());
+            telemetry.update();
 
         }
-
 
     }
 }

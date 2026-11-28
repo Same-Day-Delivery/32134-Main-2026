@@ -4,7 +4,6 @@ import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.roadrunner.drive.Drive;
 import com.acmerobotics.roadrunner.geometry.Pose2d;
 import com.qualcomm.hardware.dfrobot.HuskyLens;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
 
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -12,14 +11,11 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.BooleanSupplier;
 
 
 @Config
@@ -42,6 +38,23 @@ public class SubSystem {
 
     // Pixel error smaller than this is treated as "centered" (prevents jitter).
     public static int APRILTAG_TURN_DEADBAND = 4;
+
+    // Comma-separated AprilTag ids that make up the hive cluster you want to face,
+// e.g. "1,2,3". Leave empty to lock onto any visible tag.
+    public static String LOCKON_TAG_IDS = "";
+
+    // If the tag disappears, hold the last known heading correction this long (ms)
+// before handing turning back to the driver.
+    public static long LOCKON_LOST_TIMEOUT_MS = 200;
+
+    private boolean lockOnEnabled = false;
+    private boolean lastLockOnButton = false;
+
+    private String parsedIdsSource = null;
+    private java.util.Set<Integer> lockOnIds = new java.util.HashSet<>();
+
+    private double lastTurnPower = 0;
+    private long lastSeenTimeMs = 0;
 
     // Works with any Road Runner drive (SampleMecanumDrive, SampleTankDrive, ...).
     private Drive drive;
@@ -81,6 +94,7 @@ public class SubSystem {
         intakeMotor.setDirection(DcMotorEx.Direction.FORWARD);
         passthruMotor.setDirection(DcMotorEx.Direction.FORWARD);
         flywheelMotor.setDirection(DcMotorEx.Direction.REVERSE);
+        flywheelMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         //motor4.setDirection(DcMotorEx.Direction.REVERSE);
 
         intakeMotor_RPM = 0;
@@ -102,62 +116,93 @@ public class SubSystem {
         huskyLens = hardwareMap.get(HuskyLens.class, "huskylens");
         huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION);
     }
+// ---------------------------------------------------------------
+// Lock-on (face the hive cluster while driving)
+// ---------------------------------------------------------------
 
-    // ---------------------------------------------------------------
-    // AprilTag following
-    //
-    // This does NOT block. Call it once per loop iteration (e.g. every
-    // pass through your TeleOp/Auto while-loop) and it will keep
-    // rotating the robot in place so it faces the most recently seen
-    // AprilTag. Call stopAprilTagFollowing() to stop turning.
-    // ---------------------------------------------------------------
+    /** Rising-edge toggle. Call every loop with a button, e.g. gamepad1.right_bumper. */
+    public void handleLockOn(boolean button) {
+        if (button && !lastLockOnButton) {
+            lockOnEnabled = !lockOnEnabled;
+            if (!lockOnEnabled) {
+                lastTurnPower = 0;
+            }
+        }
+        lastLockOnButton = button;
+    }
 
-    /** Turns the robot to face the first AprilTag the HuskyLens sees. */
-    public void followAprilTag() {
-        followAprilTag(-1);
+    public boolean isLockOnEnabled() {
+        return lockOnEnabled;
+    }
+
+    private void refreshLockOnIds() {
+        if (LOCKON_TAG_IDS.equals(parsedIdsSource)) return;
+        parsedIdsSource = LOCKON_TAG_IDS;
+        lockOnIds.clear();
+        for (String part : LOCKON_TAG_IDS.split(",")) {
+            part = part.trim();
+            if (part.isEmpty()) continue;
+            try {
+                lockOnIds.add(Integer.parseInt(part));
+            } catch (NumberFormatException ignored) { }
+        }
     }
 
     /**
-     * Turns the robot to face a specific AprilTag id. If that tag isn't
-     * currently visible, the robot stops turning until it is seen again.
-     *
-     * @param tagId the AprilTag id to track, or -1 to track whichever tag is seen first
-     **/
-    public void followAprilTag(int tagId) {
-        HuskyLens.Block target = null;
+     * Returns the average x of all visible tags in the cluster, or NaN if none.
+     * Averaging the whole cluster keeps aim steady when a tag is blocked or
+     * partly out of frame.
+     */
+    private double getClusterCenterX() {
+        refreshLockOnIds();
+        double sum = 0;
+        int count = 0;
         for (HuskyLens.Block block : huskyLens.blocks()) {
-            if (tagId == -1 || block.id == tagId) {
-                target = block;
-                break;
+            if (lockOnIds.isEmpty() || lockOnIds.contains(block.id)) {
+                sum += block.x;
+                count++;
             }
         }
+        return count == 0 ? Double.NaN : sum / count;
+    }
 
-        if (target == null) {
-            stopAprilTagFollowing();
-            return;
+    /**
+     * Call once per loop INSTEAD of drive.setDrivePower(...) in TeleOp.
+     * - Lock-on OFF: passes all three inputs straight through (normal driving).
+     * - Lock-on ON : uses forward/strafe from the driver, but heading is
+     *   controlled by the camera so the robot keeps facing the cluster.
+     *   If the cluster is lost, the driver's manual turn is used again.
+     *
+     * @param forward  robot-centric forward power (-1..1)
+     * @param strafe   robot-centric left power (Road Runner: +y is left)
+     * @param manualTurn driver's turn power (+ = counterclockwise)
+     */
+    public void driveWithLockOn(double forward, double strafe, double manualTurn) {
+        double turn = manualTurn;
+
+        if (lockOnEnabled) {
+            double centerX = getClusterCenterX();
+            long now = System.currentTimeMillis();
+
+            if (!Double.isNaN(centerX)) {
+                double error = centerX - (HUSKYLENS_FRAME_WIDTH / 2.0);
+                if (Math.abs(error) <= APRILTAG_TURN_DEADBAND) {
+                    lastTurnPower = 0;
+                } else {
+                    // Tag right of center -> negative (clockwise) turn
+                    lastTurnPower = Range.clip(-error * APRILTAG_TURN_GAIN,
+                            -APRILTAG_MAX_TURN_POWER, APRILTAG_MAX_TURN_POWER);
+                }
+                lastSeenTimeMs = now;
+                turn = lastTurnPower;
+            } else if (now - lastSeenTimeMs <= LOCKON_LOST_TIMEOUT_MS) {
+                turn = lastTurnPower;      // brief dropout: keep correcting
+            }
+            // else: cluster lost, fall through to the driver's manual turn
         }
 
-        int error = target.x - (HUSKYLENS_FRAME_WIDTH / 2);
-        double turnPower;
-        if (Math.abs(error) <= APRILTAG_TURN_DEADBAND) {
-            turnPower = 0;
-        } else {
-            turnPower = Range.clip(-error * APRILTAG_TURN_GAIN, -APRILTAG_MAX_TURN_POWER, APRILTAG_MAX_TURN_POWER);
-        }
-
-        drive.setDrivePower(new Pose2d(0, 0, turnPower));
+        drive.setDrivePower(new Pose2d(forward, strafe, turn));
     }
-
-    /** Stops any rotation started by followAprilTag(). */
-    public void stopAprilTagFollowing() {
-        drive.setDrivePower(new Pose2d(0, 0, 0));
-    }
-
-    /** Returns every AprilTag currently visible to the HuskyLens. */
-    public HuskyLens.Block[] getVisibleAprilTags() {
-        return huskyLens.blocks();
-    }
-
     // ---------------------------------------------------------------
     // Floodlight
 
@@ -214,12 +259,19 @@ public class SubSystem {
         intakeMotor.setPower(-1.0);
         setState("intakeReverse", true);
     }
+    private boolean lastIntakeButton = false;
 
     public void handleIntake(boolean intake, boolean reverse) {
-        if (intake) {
-            startIntake();
-        } else if (reverse) {
+        if (intake && !lastIntakeButton) {
+            boolean intakeOn = Boolean.TRUE.equals(states.get("intakeOn"));
+            setState("intakeOn", !intakeOn);
+        }
+        lastIntakeButton = intake;
+
+        if (reverse) {
             reverseIntake();
+        } else if (Boolean.TRUE.equals(states.get("intakeOn"))) {
+            startIntake();
         } else {
             stopIntake();
         }
@@ -228,7 +280,7 @@ public class SubSystem {
     // Launcher
 
     public void startLauncher() {
-        flywheelMotor.setPower(0.6);
+        flywheelMotor.setPower(0.5);
         setState("launcherOn", true);
     }
 
@@ -237,12 +289,23 @@ public class SubSystem {
         setState("launcherOn", false);
     }
 
+    private boolean lastLaunchButton = false;
+
     public void handleLauncher(boolean launcher) {
-        if (launcher) {
-            startLauncher();
-        } else {
-            stopLauncher();
+        if (launcher && !lastLaunchButton) {
+            boolean isOn = Boolean.TRUE.equals(states.get("launcherOn"));
+            if (isOn) {
+                stopLauncher();
+            } else {
+                startLauncher();
+            }
         }
+
+        lastLaunchButton = launcher;
+    }
+
+    public double getLauncherVelocity() {
+        return flywheelMotor.getVelocity();
     }
 
     // Passthrough
@@ -286,7 +349,7 @@ public class SubSystem {
     }
 
     public void setDepolinatorDown() {
-        depolinatorServo.setPosition(0.0);
+        depolinatorServo.setPosition(0.3);
         setState("depolinatorOnStorage", false);
         setState("depolinatorDown", true);
     }

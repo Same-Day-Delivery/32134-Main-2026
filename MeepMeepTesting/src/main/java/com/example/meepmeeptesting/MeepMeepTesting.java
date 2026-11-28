@@ -5,45 +5,43 @@ import com.noahbres.meepmeep.MeepMeep;
 import com.noahbres.meepmeep.roadrunner.DefaultBotBuilder;
 import com.noahbres.meepmeep.roadrunner.entity.RoadRunnerBotEntity;
 
-import java.awt.Image;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.Objects;
+import java.io.InputStream;
 
 import javax.imageio.ImageIO;
 
 public class MeepMeepTesting {
-    public static void main(String[] args) {
-        Image img = null;
-        try {
-            BufferedImage rawImg = ImageIO.read(Objects.requireNonNull(
-                    MeepMeepTesting.class.getResourceAsStream("/field.png")
-            ));
-            // Resize 4096x4096 down to match your 800x800 MeepMeep window
-            img = rawImg.getScaledInstance(800, 800, Image.SCALE_SMOOTH);
-        } catch (IOException e) {
-            e.printStackTrace();
+
+    private static BufferedImage loadScaled(String resource, int size) throws IOException {
+        try (InputStream in = MeepMeepTesting.class.getResourceAsStream(resource)) {
+            if (in == null) throw new IOException("Resource not found: " + resource);
+            BufferedImage raw = ImageIO.read(in);
+
+            BufferedImage scaled = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = scaled.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(raw, 0, 0, size, size, null);   // blocks until fully drawn
+            g.dispose();
+            return scaled;
         }
+    }
 
-        System.out.println("Loaded image: " + img);
-
+    public static void main(String[] args) throws Exception {
+        BufferedImage img = loadScaled("/field.png", 800);
 
         MeepMeep meepMeep = new MeepMeep(800);
 
         RoadRunnerBotEntity myBot = new DefaultBotBuilder(meepMeep)
-                // Set bot constraints: maxVel, maxAccel, maxAngVel, maxAngAccel, track width
                 .setConstraints(60, 60, Math.toRadians(180), Math.toRadians(180), 15)
                 .build();
 
-        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(0, 0, 0))
-                .lineToX(30)
-                .turn(Math.toRadians(90))
-                .lineToY(30)
-                .turn(Math.toRadians(90))
-                .lineToX(0)
-                .turn(Math.toRadians(90))
-                .lineToY(0)
-                .turn(Math.toRadians(90))
+        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(70.5, 0, 0))
+                // ... your path ...
                 .build());
 
         meepMeep.setBackground(img)
