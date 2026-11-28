@@ -253,7 +253,7 @@ public class SubSystem {
     }
 
     public void stopPass() {
-        passthruMotor.setPower(0.01);
+        passthruMotor.setPower(0);
         setState("passOn", false);
     }
 
