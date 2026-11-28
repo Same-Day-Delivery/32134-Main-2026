@@ -16,12 +16,14 @@ import org.firstinspires.ftc.teamcode.drive.SubSystem;
 // Global Variables
 
 
-
 // Devices
 
 
 @TeleOp(group = "drive")
 public class Teleop extends LinearOpMode {
+
+    double blockerPosition = 0;
+    double blockSpeed = 0.1;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -53,6 +55,17 @@ public class Teleop extends LinearOpMode {
             subSystem.handleLauncher(gamepad1.x);
             subSystem.handlePass(gamepad1.a);
             subSystem.handleDepolinator(gamepad1.start);
+
+            if (gamepad2.right_trigger<1) {
+                if(blockerPosition>0.4) {
+                    blockerPosition = blockerPosition - (gamepad2.right_trigger * blockSpeed);
+                }
+            }
+            if (gamepad2.left_trigger<1) {
+                if(blockerPosition<1) {
+                    blockerPosition = blockerPosition + (gamepad2.left_trigger * blockSpeed);
+                }
+            }
 
             telemetry.addData("flywheel velocity", subSystem.getLauncherVelocity());
             telemetry.update();
