@@ -41,9 +41,9 @@ public class LoweredHive extends LinearOpMode {
                 .waitSeconds(5)
                 .addTemporalMarker(subSystem::stopPass)
 
-                .lineTo(new Vector2d(-35, 45))
+                .lineTo(new Vector2d(-50, 55))
                 .turn(Math.toRadians(90))
-                .lineTo(new Vector2d(28, 70))
+                .lineTo(new Vector2d(28, 69))
 
                 // park
                 //.lineToLinearHeading(PARK_POSE)

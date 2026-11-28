@@ -29,9 +29,9 @@ public class LeavePark extends LinearOpMode {
         TrajectorySequence auto = drive.trajectorySequenceBuilder(new Pose2d(-70, 15, Math.toRadians(0)))
                 .addTemporalMarker(0.0, subSystem::startLauncher)
 
-                .lineTo(new Vector2d(-35, 45))
+                .lineTo(new Vector2d(-50, 55))
                 .turn(Math.toRadians(90))
-                .lineTo(new Vector2d(28, 70))
+                .lineTo(new Vector2d(28, 69))
 
                 // park
                 //.lineToLinearHeading(PARK_POSE)
