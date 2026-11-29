@@ -40,9 +40,8 @@ public class Teleop extends LinearOpMode {
 
         while (!isStopRequested()) {
             // drive
-            subSystem.handleLockOn(gamepad1.right_bumper);
 
-            if(gamepad1.left_bumper){
+            if(gamepad1.dpad_up){
                 movePower = 0.3;
             } else {
                 movePower = 1;
@@ -55,9 +54,9 @@ public class Teleop extends LinearOpMode {
 
             // bind handlers
 
-            subSystem.handleIntake(gamepad1.b, gamepad1.y);
-            subSystem.handleLauncher(gamepad1.x);
-            subSystem.handlePass(gamepad1.a);
+            subSystem.handleIntake(gamepad1.a, gamepad1.y);
+            subSystem.handleLauncher(gamepad1.left_bumper);
+            subSystem.handlePass(gamepad1.right_bumper);
             subSystem.handleDepolinator(gamepad1.start);
 
             if (gamepad2.right_trigger<1) {
@@ -71,6 +70,7 @@ public class Teleop extends LinearOpMode {
                 }
             }
 
+            subSystem.blocker(blockerPosition);
 
 
 
