@@ -25,6 +25,7 @@ public class Teleop extends LinearOpMode {
     double blockerPosition = 0.5;
     double DepblockerPosition = 0.5;
     double blockSpeed = 0.1;
+    double movePower = 1;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -41,10 +42,15 @@ public class Teleop extends LinearOpMode {
             // drive
             subSystem.handleLockOn(gamepad1.right_bumper);
 
+            if(gamepad1.left_bumper){
+                movePower = 0.3;
+            } else {
+                movePower = 1;
+            }
             subSystem.driveWithLockOn(
-                    -gamepad1.left_stick_y,   // forward
-                    -gamepad1.left_stick_x,   // strafe (left is +)
-                    -gamepad1.right_stick_x   // manual turn (CCW is +)
+                    -gamepad1.left_stick_y*movePower,
+                    -gamepad1.left_stick_x*movePower,
+                    -gamepad1.right_stick_x*movePower
             );
 
             // bind handlers
@@ -54,30 +60,20 @@ public class Teleop extends LinearOpMode {
             subSystem.handlePass(gamepad1.a);
             subSystem.handleDepolinator(gamepad1.start);
 
-            if (gamepad1.dpadDownWasPressed()){
-                subSystem.blocker(0.0);
+            if (gamepad2.right_trigger<1) {
+                if(blockerPosition>0.4) {
+                    blockerPosition = blockerPosition - (gamepad2.right_trigger * blockSpeed);
+                }
             }
-            if (gamepad1.dpadUpWasPressed()){
-                subSystem.blocker(0.25);
+            if (gamepad2.left_trigger<1) {
+                if(blockerPosition<1) {
+                    blockerPosition = blockerPosition + (gamepad2.left_trigger * blockSpeed);
+                }
             }
-            if (gamepad1.dpadRightWasPressed()){
-                subSystem.blocker(0.5);
-            }
-            if (gamepad1.dpadLeftWasPressed()){
-                subSystem.blocker(0.75);
-            }
-            if (gamepad2.dpadDownWasPressed()){
-                subSystem.Depblocker(0.0);
-            }
-            if (gamepad2.dpadUpWasPressed()){
-                subSystem.Depblocker(0.25);
-            }
-            if (gamepad2.dpadRightWasPressed()){
-                subSystem.Depblocker(0.5);
-            }
-            if (gamepad2.dpadLeftWasPressed()){
-                subSystem.Depblocker(0.75);
-            }
+
+
+
+
 
             telemetry.addData("flywheel velocity", subSystem.getLauncherVelocity());
             telemetry.addData("inputs", gamepad1.toString());
